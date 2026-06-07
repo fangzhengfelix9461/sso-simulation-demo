@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校账号登录 - 身份提供商(IdP)</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-container {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            width: 420px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .school-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .school-logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .school-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #1a237e;
+        }
+        .school-sub {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+        /* ⚠️ 这个黄色框是关键学习点 */
+        .sso-notice {
+            background: #fff8e1;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 25px;
+            font-size: 13px;
+        }
+        .sso-notice .notice-title {
+            font-weight: bold;
+            color: #e65100;
+            margin-bottom: 5px;
+        }
+        .sso-notice .app-name {
+            color: #1a237e;
+            font-weight: bold;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+        input:focus {
+            border-color: #1a237e;
+        }
+        .error-msg {
+            background: #ffebee;
+            border: 1px solid #ef9a9a;
+            color: #c62828;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: #1a237e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .login-btn:hover {
+            background: #283593;
+        }
+        .demo-accounts {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+        .demo-accounts h4 {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .account-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #333;
+            padding: 4px 0;
+            border-bottom: 1px dashed #e0e0e0;
+            cursor: pointer;
+        }
+        .account-item:hover {
+            background: #eeeeee;
+        }
+        .account-item:last-child {
+            border-bottom: none;
+        }
+        .url-bar {
+            background: #e8eaf6;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 11px;
+            color: #3949ab;
+            font-family: monospace;
+            margin-bottom: 20px;
+            word-break: break-all;
+        }
+        .url-bar .label {
+            font-weight: bold;
+            color: #1a237e;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <!-- 学校Logo和名称 -->
+        <div class="school-header">
+            <div class="school-logo">🏫</div>
+            <div class="school-name">学校统一账号中心</div>
+            <div class="school-sub">Identity Provider（IdP）· 端口 5001</div>
+        </div>
+
+        <!-- ⚠️ 关键：告诉用户"是哪个APP在请求登录" -->
+        <div class="sso-notice">
+            <div class="notice-title">🔐 单点登录请求</div>
+            <div>
+                <span class="app-name">「{{ app_name }}」</span>
+                正在请求使用你的学校账号登录。<br>
+                <strong>你的密码只在这里输入，该应用看不到你的密码。</strong>
+            </div>
+        </div>
+
+        <!-- 当前URL提示（帮助理解重定向） -->
+        <div class="url-bar">
+            <span class="label">📍 当前地址：</span>
+            localhost:5001/oauth2/authorize<br>
+            <span style="color:#888">（你已经从学生分组系统跳转过来了！）</span>
+        </div>
+
+        <!-- 错误提示 -->
+        {% if error %}
+        <div class="error-msg">❌ {{ error }}</div>
+        {% endif %}
+
+        <!-- 登录表单 -->
+        <form method="POST" action="/oauth2/login">
+            <div class="form-group">
+                <label>学号 / 工号</label>
+                <input type="text" name="username" placeholder="输入学号或工号" 
+                       required autocomplete="username" id="username-input">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="输入密码"
+                       required autocomplete="current-password">
+            </div>
+            <button type="submit" class="login-btn">🔑 登录到学校账号</button>
+        </form>
+
+        <!-- 测试账号快速填充 -->
+        <div class="demo-accounts">
+            <h4>📋 Demo 测试账号（点击自动填充）：</h4>
+            <div class="account-item" onclick="fillAccount('zhangsan', '123456')">
+                <span>👨‍🎓 学生：zhangsan</span><span>密码：123456</span>
+            </div>
+            <div class="account-item" onclick="fillAccount('lisi', '123456')">
+                <span>👩‍🎓 学生：lisi</span><span>密码：123456</span>
+            </div>
+            <div class="account-item" onclick="fillAccount('wanglaoshi', 'teacher123')">
+                <span>👩‍🏫 教师：wanglaoshi</span><span>密码：teacher123</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function fillAccount(username, password) {
+            document.getElementById('username-input').value = username;
+            document.querySelector('input[type=password]').value = password;
+        }
+    </script>
+</body>
+</html>

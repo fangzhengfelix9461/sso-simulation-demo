@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生分组系统 - 服务提供商(SP)</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+        }
+        .topbar {
+            background: #2e7d32;
+            color: white;
+            padding: 14px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar .title { font-size: 18px; font-weight: bold; }
+        .topbar .subtitle { font-size: 11px; opacity: 0.8; }
+        .topbar .user-info { font-size: 13px; }
+        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+
+        /* SSO 流程图解 */
+        .sso-explainer {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .sso-explainer h2 {
+            color: #2e7d32;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin: 20px 0;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+        .flow-node {
+            text-align: center;
+            min-width: 120px;
+        }
+        .flow-node .icon {
+            font-size: 36px;
+            margin-bottom: 6px;
+        }
+        .flow-node .name {
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+        }
+        .flow-node .desc {
+            font-size: 10px;
+            color: #888;
+            margin-top: 3px;
+        }
+        .flow-arrow {
+            flex: 1;
+            min-width: 50px;
+            text-align: center;
+            position: relative;
+        }
+        .flow-arrow .arrow-line {
+            height: 2px;
+            background: #4caf50;
+            position: relative;
+        }
+        .flow-arrow .arrow-line::after {
+            content: '▶';
+            position: absolute;
+            right: -8px;
+            top: -10px;
+            color: #4caf50;
+            font-size: 14px;
+        }
+        .flow-arrow .arrow-label {
+            font-size: 10px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* 步骤卡片 */
+        .steps {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .step-card {
+            background: #f9fbe7;
+            border-left: 4px solid #8bc34a;
+            border-radius: 6px;
+            padding: 15px;
+        }
+        .step-card .step-num {
+            font-size: 11px;
+            color: #689f38;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .step-card .step-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .step-card .step-desc {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        /* 登录区域 */
+        .login-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+        .login-section h3 { color: #333; margin-bottom: 10px; }
+        .login-section p { color: #666; font-size: 14px; margin-bottom: 20px; }
+        .login-btn {
+            display: inline-block;
+            padding: 14px 40px;
+            background: #2e7d32;
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .login-btn:hover { background: #388e3c; }
+        .login-note {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* 已登录状态 */
+        .logged-in-section {
+            background: #e8f5e9;
+            border: 2px solid #4caf50;
+            border-radius: 12px;
+            padding: 25px 30px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .logged-in-section h3 { color: #2e7d32; margin-bottom: 10px; }
+        .logged-in-section .btn-group { margin-top: 15px; display: flex; gap: 10px; justify-content: center; }
+        .btn {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .btn-primary { background: #2e7d32; color: white; }
+        .btn-secondary { background: #fff; color: #333; border: 2px solid #ccc; }
+        .btn-danger { background: #c62828; color: white; }
+
+        /* 概念说明 */
+        .concept-box {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .concept-box h3 { color: #333; margin-bottom: 15px; }
+        .concept-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .concept-table th {
+            background: #2e7d32;
+            color: white;
+            padding: 10px;
+            text-align: left;
+        }
+        .concept-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+            vertical-align: top;
+        }
+        .concept-table tr:hover td { background: #f5f5f5; }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .tag-idp { background: #1a237e; color: white; }
+        .tag-sp { background: #2e7d32; color: white; }
+        .tag-user { background: #e65100; color: white; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div>
+            <div class="title">📚 学生分组系统</div>
+            <div class="subtitle">Service Provider（SP）· 端口 5000</div>
+        </div>
+        {% if user %}
+        <div class="user-info">
+            已登录：{{ user.name }}（{{ user.role }}）
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="container">
+
+        <!-- SSO 流程图解 -->
+        <div class="sso-explainer">
+            <h2>🔐 什么是 SSO？一看就懂</h2>
+
+            <!-- 三角色图示 -->
+            <div class="flow-diagram">
+                <div class="flow-node">
+                    <div class="icon">👨‍🎓</div>
+                    <div class="name">用户（学生）</div>
+                    <div class="desc">想登录的人</div>
+                </div>
+                <div class="flow-arrow">
+                    <div class="arrow-line"></div>
+                    <div class="arrow-label">① 点击登录</div>
+                </div>
+                <div class="flow-node">
+                    <div class="icon">📚</div>
+                    <div class="name">学生分组系统</div>
+                    <div class="desc">SP · 这里（5000）</div>
+                </div>
+                <div class="flow-arrow">
+                    <div class="arrow-line"></div>
+                    <div class="arrow-label">② 跳转到学校</div>
+                </div>
+                <div class="flow-node">
+                    <div class="icon">🏫</div>
+                    <div class="name">学校账号中心</div>
+                    <div class="desc">IdP · 5001</div>
+                </div>
+                <div class="flow-arrow">
+                    <div class="arrow-line"></div>
+                    <div class="arrow-label">③ 验证完跳回</div>
+                </div>
+                <div class="flow-node">
+                    <div class="icon">✅</div>
+                    <div class="name">登录成功</div>
+                    <div class="desc">拿到用户信息</div>
+                </div>
+            </div>
+
+            <!-- 步骤详解 -->
+            <div class="steps">
+                <div class="step-card">
+                    <div class="step-num">步骤 1</div>
+                    <div class="step-title">🚀 用户点击"登录"</div>
+                    <div class="step-desc">学生分组系统<strong>不显示密码框</strong>，而是直接把用户送到学校账号中心（IdP）</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">步骤 2</div>
+                    <div class="step-title">🔑 在学校那边输密码</div>
+                    <div class="step-desc">密码只在学校的登录页输入，<strong>分组系统永远看不到密码</strong></div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">步骤 3</div>
+                    <div class="step-title">🎫 学校发一个"授权码"</div>
+                    <div class="step-desc">学校验证密码后，带着一个一次性"授权码"把用户<strong>弹回</strong>分组系统</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">步骤 4</div>
+                    <div class="step-title">🪙 后台换取 JWT 令牌</div>
+                    <div class="step-desc">分组系统拿授权码，<strong>在后台</strong>向学校换取包含用户信息的 JWT 令牌，用户感知不到</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 登录/已登录 区域 -->
+        {% if user %}
+        <div class="logged-in-section">
+            <h3>🎉 你已经通过 SSO 登录成功！</h3>
+            <p>欢迎，{{ user.name }}！你的角色是：<strong>{{ user.role }}</strong></p>
+            <div class="btn-group">
+                {% if user.role == 'student' %}
+                <a href="/student/dashboard" class="btn btn-primary">📖 进入学生仪表盘</a>
+                {% else %}
+                <a href="/teacher/dashboard" class="btn btn-primary">📋 进入教师仪表盘</a>
+                {% endif %}
+                <a href="/debug/session" class="btn btn-secondary" target="_blank">🔍 查看Session数据</a>
+                <a href="/logout" class="btn btn-danger">🚪 登出</a>
+            </div>
+        </div>
+        {% else %}
+        <div class="login-section">
+            <h3>👋 欢迎使用学生分组系统</h3>
+            <p>请使用<strong>学校账号</strong>登录。点击后会跳转到学校账号中心，在那里输入密码。</p>
+            <a href="/login" class="login-btn">🏫 使用学校账号登录（SSO）</a>
+            <div class="login-note">
+                ⚠️ 注意：点击后地址栏会变成 <code>localhost:5001</code>（这就是"重定向"！）
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 角色对照表 -->
+        <div class="concept-box">
+            <h3>📖 SSO 三角色对照表</h3>
+            <table class="concept-table">
+                <thead>
+                    <tr>
+                        <th>角色</th>
+                        <th>通俗理解</th>
+                        <th>在这个Demo中</th>
+                        <th>现实中</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="tag tag-user">用户</span></td>
+                        <td>想登录的人</td>
+                        <td>你（测试者）</td>
+                        <td>学生 / 教师</td>
+                    </tr>
+                    <tr>
+                        <td><span class="tag tag-idp">IdP 身份提供商</span></td>
+                        <td>管账号的，确认你是谁</td>
+                        <td>localhost:5001</td>
+                        <td>学校 Microsoft 365 / Azure AD</td>
+                    </tr>
+                    <tr>
+                        <td><span class="tag tag-sp">SP 服务提供商</span></td>
+                        <td>用账号的，提供实际功能</td>
+                        <td>localhost:5000（这里）</td>
+                        <td>你开发的学生分组系统</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

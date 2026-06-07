@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生仪表盘 - 学生分组系统</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f4f8; }
+        .topbar {
+            background: #2e7d32;
+            color: white;
+            padding: 14px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar .left .title { font-size: 18px; font-weight: bold; }
+        .topbar .left .subtitle { font-size: 11px; opacity: 0.8; }
+        .topbar .right { display: flex; gap: 15px; align-items: center; font-size: 14px; }
+        .topbar a { color: white; text-decoration: none; opacity: 0.85; }
+        .topbar a:hover { opacity: 1; }
+        .container { max-width: 900px; margin: 0 auto; padding: 35px 20px; }
+
+        /* 成功提示横幅 */
+        .success-banner {
+            background: linear-gradient(135deg, #1b5e20, #2e7d32);
+            color: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .success-banner .avatar {
+            font-size: 56px;
+            flex-shrink: 0;
+        }
+        .success-banner h2 { font-size: 22px; margin-bottom: 6px; }
+        .success-banner p { opacity: 0.9; font-size: 14px; line-height: 1.6; }
+
+        /* JWT 解析展示 */
+        .jwt-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .jwt-panel h3 { color: #333; margin-bottom: 5px; font-size: 16px; }
+        .jwt-panel .subtitle { color: #888; font-size: 12px; margin-bottom: 20px; }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .info-item {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 12px 15px;
+            border-left: 3px solid #4caf50;
+        }
+        .info-item .key {
+            font-size: 11px;
+            color: #888;
+            font-family: monospace;
+            margin-bottom: 4px;
+        }
+        .info-item .value {
+            font-size: 15px;
+            font-weight: bold;
+            color: #222;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        /* 分组信息 */
+        .group-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .group-card h3 { color: #333; margin-bottom: 20px; font-size: 16px; }
+        .group-header {
+            background: #e8f5e9;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 30px;
+        }
+        .group-header .group-num { font-size: 36px; font-weight: bold; color: #2e7d32; }
+        .group-header .group-info { flex: 1; }
+        .group-header .group-info .label { font-size: 11px; color: #888; }
+        .group-header .group-info .text { font-size: 15px; color: #222; margin-bottom: 8px; }
+        .members-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .member-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f5f5f5;
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 13px;
+        }
+        .member-chip.self {
+            background: #e8f5e9;
+            border: 2px solid #4caf50;
+            font-weight: bold;
+        }
+
+        /* SSO 流程回顾 */
+        .flow-recap {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .flow-recap h3 { color: #333; margin-bottom: 15px; font-size: 16px; }
+        .flow-steps { display: flex; flex-direction: column; gap: 10px; }
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 12px;
+            border-radius: 8px;
+        }
+        .flow-step.done { background: #e8f5e9; }
+        .flow-step .step-icon { font-size: 22px; flex-shrink: 0; }
+        .flow-step .step-content .step-title { font-size: 14px; font-weight: bold; color: #2e7d32; }
+        .flow-step .step-content .step-detail { font-size: 12px; color: #555; margin-top: 3px; font-family: monospace; word-break: break-all; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="left">
+            <div class="title">📚 学生分组系统</div>
+            <div class="subtitle">Service Provider（SP）· 端口 5000</div>
+        </div>
+        <div class="right">
+            <span>👨‍🎓 {{ user.name }}</span>
+            <a href="/debug/session" target="_blank">🔍 Session数据</a>
+            <a href="/logout">🚪 登出</a>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- 登录成功横幅 -->
+        <div class="success-banner">
+            <div class="avatar">🎓</div>
+            <div>
+                <h2>欢迎，{{ user.name }}同学！SSO 登录成功！</h2>
+                <p>
+                    你的身份已由 <strong>学校账号中心（IdP）</strong> 验证。<br>
+                    学生分组系统获得了你的信息，但<strong>从未看到你的密码</strong>。
+                </p>
+            </div>
+        </div>
+
+        <!-- JWT 解析展示 -->
+        <div class="jwt-panel">
+            <h3>🪙 从 JWT 令牌中读取到的你的信息</h3>
+            <div class="subtitle">这些信息由学校账号中心签名，保证真实性，不可伪造</div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="key">sub（用户唯一ID）</div>
+                    <div class="value">{{ user.username }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">name（姓名）</div>
+                    <div class="value">{{ user.name }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">email（邮箱）</div>
+                    <div class="value">{{ user.email }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">custom:role（角色）</div>
+                    <div class="value"><span class="role-badge">{{ user.role }}</span></div>
+                </div>
+                <div class="info-item">
+                    <div class="key">custom:student_number（学号）</div>
+                    <div class="value">{{ user.student_number }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">custom:department（院系）</div>
+                    <div class="value">{{ user.department }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分组信息（这才是你系统的核心功能） -->
+        <div class="group-card">
+            <h3>👥 你的分组信息</h3>
+            <div class="group-header">
+                <div class="group-num">{{ group.group_name }}</div>
+                <div class="group-info">
+                    <div class="label">项目课题</div>
+                    <div class="text">{{ group.project }}</div>
+                    <div class="label">指导老师</div>
+                    <div class="text">{{ group.mentor }}</div>
+                </div>
+            </div>
+            <div style="font-size:13px; color:#666; margin-bottom:10px;">组员列表：</div>
+            <div class="members-list">
+                {% for member in group.members %}
+                <div class="member-chip {% if member == user.name %}self{% endif %}">
+                    {% if member == user.name %}⭐{% else %}👤{% endif %}
+                    {{ member }}
+                    {% if member == user.name %}（你）{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- SSO 流程回顾 -->
+        <div class="flow-recap">
+            <h3>📋 刚才发生了什么？（SSO 完整流程回顾）</h3>
+            <div class="flow-steps">
+                <div class="flow-step done">
+                    <div class="step-icon">1️⃣</div>
+                    <div class="step-content">
+                        <div class="step-title">你点击了"使用学校账号登录"</div>
+                        <div class="step-detail">SP（5000）生成随机state，构建授权URL，把你的浏览器重定向到 IdP</div>
+                    </div>
+                </div>
+                <div class="flow-step done">
+                    <div class="step-icon">2️⃣</div>
+                    <div class="step-content">
+                        <div class="step-title">你在学校账号中心（5001）输入了密码</div>
+                        <div class="step-detail">密码只发给了 IdP，SP 从来没收到过你的密码</div>
+                    </div>
+                </div>
+                <div class="flow-step done">
+                    <div class="step-icon">3️⃣</div>
+                    <div class="step-content">
+                        <div class="step-title">IdP 带着授权码把你重定向回来</div>
+                        <div class="step-detail">URL 变成：localhost:5000/callback?code=一次性授权码&state=防伪码</div>
+                    </div>
+                </div>
+                <div class="flow-step done">
+                    <div class="step-icon">4️⃣</div>
+                    <div class="step-content">
+                        <div class="step-title">SP 后台用授权码换取 JWT 令牌</div>
+                        <div class="step-detail">POST localhost:5001/oauth2/token（你看不见这个请求）</div>
+                    </div>
+                </div>
+                <div class="flow-step done">
+                    <div class="step-icon">5️⃣</div>
+                    <div class="step-content">
+                        <div class="step-title">解析 JWT，建立 session，跳转到这个页面</div>
+                        <div class="step-detail">角色是 "student" → 跳到学生仪表盘 ✅</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

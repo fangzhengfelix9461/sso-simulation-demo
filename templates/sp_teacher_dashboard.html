@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师仪表盘 - 学生分组系统</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f4f8; }
+        .topbar {
+            background: #1565c0;
+            color: white;
+            padding: 14px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar .left .title { font-size: 18px; font-weight: bold; }
+        .topbar .left .subtitle { font-size: 11px; opacity: 0.8; }
+        .topbar .right { display: flex; gap: 15px; align-items: center; font-size: 14px; }
+        .topbar a { color: white; text-decoration: none; opacity: 0.85; }
+        .topbar a:hover { opacity: 1; }
+        .container { max-width: 900px; margin: 0 auto; padding: 35px 20px; }
+
+        .teacher-banner {
+            background: linear-gradient(135deg, #0d47a1, #1565c0);
+            color: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .teacher-banner .avatar { font-size: 56px; flex-shrink: 0; }
+        .teacher-banner h2 { font-size: 22px; margin-bottom: 6px; }
+        .teacher-banner p { opacity: 0.9; font-size: 14px; line-height: 1.6; }
+
+        /* JWT信息 */
+        .jwt-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .jwt-panel h3 { color: #333; margin-bottom: 5px; font-size: 16px; }
+        .jwt-panel .subtitle-text { color: #888; font-size: 12px; margin-bottom: 20px; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .info-item {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 12px 15px;
+            border-left: 3px solid #1e88e5;
+        }
+        .info-item .key { font-size: 11px; color: #888; font-family: monospace; margin-bottom: 4px; }
+        .info-item .value { font-size: 15px; font-weight: bold; color: #222; }
+        .role-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #90caf9;
+        }
+
+        /* 分组管理 */
+        .groups-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .groups-panel h3 { color: #333; margin-bottom: 20px; font-size: 16px; }
+        .group-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .group-item:hover { border-color: #90caf9; background: #f8fbff; }
+        .group-num {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1565c0;
+            min-width: 70px;
+            text-align: center;
+        }
+        .group-details { flex: 1; }
+        .group-details .project { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 6px; }
+        .group-details .members { font-size: 12px; color: #666; }
+        .member-tag {
+            display: inline-block;
+            background: #e3f2fd;
+            border-radius: 12px;
+            padding: 2px 8px;
+            margin: 2px;
+            font-size: 12px;
+        }
+        .group-count {
+            font-size: 12px;
+            color: #888;
+            text-align: right;
+        }
+
+        /* 权限说明 */
+        .permission-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .permission-panel h3 { color: #333; margin-bottom: 15px; font-size: 16px; }
+        .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .perm-item {
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .perm-item.allowed {
+            background: #e8f5e9;
+            border-left: 3px solid #4caf50;
+        }
+        .perm-item.allowed .perm-title { color: #2e7d32; font-weight: bold; margin-bottom: 4px; }
+        .perm-item.denied {
+            background: #ffebee;
+            border-left: 3px solid #e57373;
+        }
+        .perm-item.denied .perm-title { color: #c62828; font-weight: bold; margin-bottom: 4px; }
+        .perm-item .perm-desc { color: #555; }
+
+        .sso-note {
+            background: #fff3e0;
+            border: 1px solid #ffcc80;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 13px;
+            color: #555;
+            margin-top: 20px;
+            line-height: 1.7;
+        }
+        .sso-note strong { color: #e65100; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="left">
+            <div class="title">📚 学生分组系统</div>
+            <div class="subtitle">Service Provider（SP）· 端口 5000 · 教师视图</div>
+        </div>
+        <div class="right">
+            <span>👩‍🏫 {{ user.name }}</span>
+            <a href="/debug/session" target="_blank">🔍 Session数据</a>
+            <a href="/logout">🚪 登出</a>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- 教师横幅 -->
+        <div class="teacher-banner">
+            <div class="avatar">👩‍🏫</div>
+            <div>
+                <h2>欢迎，{{ user.name }} 老师！SSO 登录成功！</h2>
+                <p>
+                    IdP 发来的 JWT 中 <code>custom:role = "teacher"</code>，<br>
+                    所以系统把你路由到了<strong>教师仪表盘</strong>（而不是学生仪表盘）。
+                </p>
+            </div>
+        </div>
+
+        <!-- JWT信息展示 -->
+        <div class="jwt-panel">
+            <h3>🪙 JWT 令牌中的你的身份信息</h3>
+            <div class="subtitle-text">这是分组系统从 JWT 解析出来的，由学校账号中心（IdP）签名保证</div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="key">sub（用户唯一ID）</div>
+                    <div class="value">{{ user.username }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">name（姓名）</div>
+                    <div class="value">{{ user.name }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">email（邮箱）</div>
+                    <div class="value">{{ user.email }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">custom:role（角色）</div>
+                    <div class="value"><span class="role-badge">{{ user.role }}</span></div>
+                </div>
+                <div class="info-item">
+                    <div class="key">custom:department（院系）</div>
+                    <div class="value">{{ user.department }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="key">custom:student_number</div>
+                    <div class="value" style="color:#999">（教师无学号）</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 所有分组管理 -->
+        <div class="groups-panel">
+            <h3>📋 所有学生分组（教师管理视图）</h3>
+            {% for group in groups %}
+            <div class="group-item">
+                <div class="group-num">{{ group.name }}</div>
+                <div class="group-details">
+                    <div class="project">📌 {{ group.project }}</div>
+                    <div class="members">
+                        {% for member in group.members %}
+                        <span class="member-tag">👤 {{ member }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="group-count">{{ group.members | length }} 人</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 权限说明（演示基于角色的访问控制） -->
+        <div class="permission-panel">
+            <h3>🔒 基于 SSO 角色的访问控制（RBAC）</h3>
+            <div class="perm-grid">
+                <div class="perm-item allowed">
+                    <div class="perm-title">✅ 教师可以访问</div>
+                    <div class="perm-desc">查看所有分组 · 管理分组成员 · 查看所有学生信息</div>
+                </div>
+                <div class="perm-item denied">
+                    <div class="perm-title">❌ 教师不能访问</div>
+                    <div class="perm-desc">学生仪表盘（尝试访问会报403错误）</div>
+                </div>
+                <div class="perm-item allowed">
+                    <div class="perm-title">✅ 学生可以访问</div>
+                    <div class="perm-desc">查看自己的分组 · 查看组员信息</div>
+                </div>
+                <div class="perm-item denied">
+                    <div class="perm-title">❌ 学生不能访问</div>
+                    <div class="perm-desc">教师仪表盘 · 其他组的详细信息</div>
+                </div>
+            </div>
+
+            <div class="sso-note">
+                💡 <strong>关键理解：</strong>这里的"角色"（teacher/student）来自 JWT 令牌里的
+                <code>custom:role</code> 字段，而这个字段是由 <strong>学校账号中心（IdP）</strong>
+                写入的，基于学校 AD 里的 <code>extensionattribute10</code> 属性。
+                我们的分组系统根本不需要自己维护"谁是老师、谁是学生"这份数据——
+                <strong>学校说是什么就是什么</strong>，这就是 SSO 的核心价值之一。
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
